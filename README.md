@@ -1,5 +1,7 @@
 # Zotero Literature Manager
 
+简体中文 · [English](README.en.md)
+
 一个部署在 ChatGPT Sites 上的私人文献管理面板和 MCP 服务。Zotero Web API 管理条目、分类、标签和笔记。新增 PDF 使用 Koofr WebDAV，Zotero 客户端按原生同步格式读取附件。
 
 ## 项目结构
