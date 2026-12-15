@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.openai/hosting.json
+*.sqlite*
+*.pdf

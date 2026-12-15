@@ -1,0 +1,21 @@
+{
+  "name": "zotero-literature-manager",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "bibtex-parse-js": "^0.0.24",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "js-md5": "^0.11.0",
+    "lucide": "^1.92.0",
+    "marked": "^18.4.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node tests/test.mjs"
+  }
+}
