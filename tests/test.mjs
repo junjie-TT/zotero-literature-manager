@@ -83,6 +83,37 @@ if(!process.env.TEST_DAV){
 }
 assert.equal((await call('verify_institutional_pdf',{key})).verified,true)
 perms.write=false;await assert.rejects(call('add_tags',{key,tags:['B']}),/Write/);perms.write=true
+// Batch tag regression: preview is read-only, delta preserves unrelated tags and
+// collections, each item is version-checked, legacy replacement accepts tag records.
+const second='20000000';
+items.push({key:second,version:1,itemType:'journalArticle',title:'Second',tags:[{tag:'Old'},{tag:'Keep',type:1}],collections:[collection]})
+const changes=[{key,tags:['Rating: 5'],remove:['A']},{key:second,tags:['Check: Metadata'],remove:['Old']}]
+let tagPreview=await call('update_tags_batch',{changes})
+assert.equal(tagPreview.confirmationRequired,true)
+assert.deepEqual(items[0].tags,[{tag:'A'}])
+assert.equal(tagPreview.before.length,2)
+let savedTags=await call('confirm_changes',{id:tagPreview.id})
+assert.equal(savedTags.failed,0,JSON.stringify(savedTags))
+assert.deepEqual(items[0].tags,[{tag:'Rating: 5'}])
+assert.deepEqual(items.find(v=>v.key==second).tags,[{tag:'Keep',type:1},{tag:'Check: Metadata'}])
+assert.deepEqual(items[0].collections,[collection])
+await assert.rejects(call('confirm_changes',{id:tagPreview.id}),/Expired/)
+await assert.rejects(call('update_tags_batch',{changes:[{key,remove:['x']},{key,tags:['y']}]}),/Duplicate item key/)
+await assert.rejects(call('update_tags_batch',{changes:[{key,tags:['x'],remove:['x']}]}),/same tag/)
+let legacy=await call('update_metadata_batch',{changes:[{key,fields:{tags:[{tag:'A'}]}}]})
+assert.equal((await call('confirm_changes',{id:legacy.id})).failed,0)
+assert.deepEqual(items[0].tags,[{tag:'A'}])
+let invalid=await call('update_metadata_batch',{changes:[{key,fields:{tags:['invalid']}}]})
+assert.equal((await call('confirm_changes',{id:invalid.id})).failed,1)
+let stale=await call('update_tags_batch',{changes:[{key,remove:['A']},{key:second,remove:['Check: Metadata']}]})
+items[0].version++
+let partial=await call('confirm_changes',{id:stale.id})
+assert.equal(partial.failed,1)
+assert.match(partial.results[0].error,/Version conflict/)
+assert.deepEqual(items[0].tags,[{tag:'A'}])
+assert.deepEqual(items.find(v=>v.key==second).tags,[{tag:'Keep',type:1}])
+items.splice(items.findIndex(v=>v.key==second),1)
+console.log('Batch tag preview, confirmation, validation and conflict tests passed')
 let args={key,collection},preview=await call('remove_from_collection',args)
 assert.equal(items[0].collections.length,1);items[0].version++
 await assert.rejects(call('confirm_changes',{id:preview.id}),/conflict/)
